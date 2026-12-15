@@ -1,0 +1,250 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'darsin.2501028@srec.ac.in' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserDoc(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'displayName', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'role', 'displayName', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.role in ['admin', 'staff', 'student'] &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStudent(data) {
+      return data.keys().hasAll(['id', 'admissionId', 'fullName', 'standard', 'monthlyFee', 'accountStatus', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'admissionId', 'fullName', 'standard', 'batchId', 'monthlyFee', 'accountStatus', 'userId', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.admissionId is string && data.admissionId.size() >= 3 && data.admissionId.size() <= 40 &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        data.standard is string && data.standard.size() >= 1 && data.standard.size() <= 40 &&
+        (!('batchId' in data) || (data.batchId is string && data.batchId.size() <= 80)) &&
+        data.monthlyFee is number && data.monthlyFee >= 0 && data.monthlyFee <= 1000000 &&
+        data.accountStatus in ['active', 'pending', 'inactive'] &&
+        (!('userId' in data) || isValidId(data.userId)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidClass(data) {
+      return data.keys().hasAll(['id', 'standard', 'monthlyFee', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'standard', 'monthlyFee', 'subjects', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.standard is string && data.standard.size() >= 1 && data.standard.size() <= 40 &&
+        data.monthlyFee is number && data.monthlyFee >= 0 && data.monthlyFee <= 1000000 &&
+        (!('subjects' in data) || (data.subjects is list && data.subjects.size() <= 20 && (data.subjects.size() == 0 || (data.subjects[0] is string && data.subjects[0].size() <= 80)))) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBatch(data) {
+      return data.keys().hasAll(['id', 'name', 'standard', 'timing', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'name', 'standard', 'timing', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        data.standard is string && data.standard.size() >= 1 && data.standard.size() <= 40 &&
+        data.timing is string && data.timing.size() >= 2 && data.timing.size() <= 80 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAttendance(data) {
+      return data.keys().hasAll(['id', 'studentId', 'date', 'status', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'studentId', 'userId', 'date', 'status', 'remarks', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.studentId) &&
+        (!('userId' in data) || isValidId(data.userId)) &&
+        data.date is string && data.date.size() >= 8 && data.date.size() <= 20 &&
+        data.status in ['present', 'absent', 'late', 'excused'] &&
+        (!('remarks' in data) || (data.remarks is string && data.remarks.size() <= 300)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMark(data) {
+      return data.keys().hasAll(['id', 'studentId', 'subject', 'marksObtained', 'maxMarks', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'studentId', 'userId', 'examName', 'subject', 'marksObtained', 'maxMarks', 'remarks', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.studentId) &&
+        (!('userId' in data) || isValidId(data.userId)) &&
+        (!('examName' in data) || (data.examName is string && data.examName.size() <= 120)) &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80 &&
+        data.marksObtained is number && data.marksObtained >= 0 && data.marksObtained <= 1000 &&
+        data.maxMarks is number && data.maxMarks > 0 && data.maxMarks <= 1000 &&
+        (!('remarks' in data) || (data.remarks is string && data.remarks.size() <= 300)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll(['id', 'studentId', 'amount', 'status', 'receiptNumber', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'studentId', 'userId', 'amount', 'status', 'receiptNumber', 'method', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.studentId) &&
+        (!('userId' in data) || isValidId(data.userId)) &&
+        data.amount is number && data.amount > 0 && data.amount <= 1000000 &&
+        data.status in ['verified', 'pending', 'failed'] &&
+        data.receiptNumber is string && data.receiptNumber.size() >= 3 && data.receiptNumber.size() <= 64 &&
+        (!('method' in data) || (data.method is string && data.method.size() <= 40)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['id', 'recipientUid', 'title', 'message', 'read', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'recipientUid', 'title', 'message', 'read', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.recipientUid) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 1000 &&
+        data.read is bool &&
+        data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() && isValidId(userId) && isValidUserDoc(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (incoming().role == 'student' || isAdmin());
+      allow update: if isVerifiedUser() && isValidId(userId) && isValidUserDoc(incoming()) && (
+        isAdmin() ||
+        (
+          request.auth.uid == userId &&
+          incoming().uid == existing().uid &&
+          incoming().role == existing().role &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin() && isValidId(adminId);
+    }
+
+    match /students/{studentId} {
+      allow get: if isSignedIn() && isValidId(studentId) && (
+        isAdmin() ||
+        existing().userId == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        resource.data.userId == request.auth.uid
+      );
+      allow create: if isAdmin() && isValidId(studentId) && isValidStudent(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(studentId) && isValidStudent(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(studentId);
+    }
+
+    match /classes/{classId} {
+      allow get: if isSignedIn() && isValidId(classId);
+      allow list: if isSignedIn() && resource.data.standard is string;
+      allow create, update: if isAdmin() && isValidId(classId) && isValidClass(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(classId);
+    }
+
+    match /batches/{batchId} {
+      allow get: if isSignedIn() && isValidId(batchId);
+      allow list: if isSignedIn() && resource.data.standard is string;
+      allow create: if isAdmin() && isValidId(batchId) && isValidBatch(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(batchId) && isValidBatch(incoming()) &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(batchId);
+    }
+
+    match /attendance/{attendanceId} {
+      allow get: if isSignedIn() && isValidId(attendanceId) && (
+        isAdmin() || existing().userId == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() || resource.data.userId == request.auth.uid
+      );
+      allow create, update: if isAdmin() && isValidId(attendanceId) && isValidAttendance(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(attendanceId);
+    }
+
+    match /marks/{markId} {
+      allow get: if isSignedIn() && isValidId(markId) && (
+        isAdmin() || existing().userId == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() || resource.data.userId == request.auth.uid
+      );
+      allow create, update: if isAdmin() && isValidId(markId) && isValidMark(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(markId);
+    }
+
+    match /payments/{paymentId} {
+      allow get: if isSignedIn() && isValidId(paymentId) && (
+        isAdmin() || existing().userId == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() || resource.data.userId == request.auth.uid
+      );
+      allow create: if isAdmin() && isValidId(paymentId) && isValidPayment(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update, delete: if isAdmin() && isValidId(paymentId);
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && (
+        isAdmin() || existing().recipientUid == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() || resource.data.recipientUid == request.auth.uid
+      );
+      allow create: if isAdmin() && isValidId(notificationId) && isValidNotification(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(notificationId) && isValidNotification(incoming()) && (
+        isAdmin() ||
+        (
+          existing().recipientUid == request.auth.uid &&
+          incoming().recipientUid == existing().recipientUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['read'])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(notificationId);
+    }
+  }
+}

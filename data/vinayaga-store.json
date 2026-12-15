@@ -1,0 +1,700 @@
+{
+  "adminClaimed": true,
+  "users": [
+    {
+      "uid": "usr_admin_divya",
+      "email": "admin@vinayagatuition.in",
+      "role": "admin",
+      "displayName": "DIVYABHARATHI MAHENDRAN",
+      "linkedStudentIds": [],
+      "accountStatus": "active",
+      "isDemo": true,
+      "passwordHash": "049b82b67cf58168123fc391846021fb:7d86e9e26b71f420b87ca4bc87f5e11c31e836af564667b90e15757680e735d508a72353ab29217ac4afbce8a9daf88aa4f39772aeaf482d792b93f5b742aa75",
+      "createdAt": "2026-12-11T04:48:35.230Z",
+      "updatedAt": "2026-12-11T04:48:35.230Z",
+      "authProvider": "local"
+    },
+    {
+      "uid": "usr_staff_karthik",
+      "email": "staff.maths@vinayagatuition.in",
+      "role": "staff",
+      "displayName": "Karthik Subramanian",
+      "linkedStudentIds": [],
+      "accountStatus": "active",
+      "isDemo": true,
+      "passwordHash": "22406bd3fac91f54f7891d8f56a55ddc:bffd5adfa6f94a2ba024d4611eeada0c50c009810c21a856891682dee58ec47f5a2ef44e3e2b3c4555f97332c5abc00c99c994f7d38ff8924da29b39b908938d",
+      "createdAt": "2026-12-11T04:48:35.230Z",
+      "updatedAt": "2026-12-11T04:48:35.230Z",
+      "authProvider": "local"
+    },
+    {
+      "uid": "usr_std_aarav",
+      "email": "aarav.vt2601@vinayagatuition.in",
+      "role": "student",
+      "displayName": "Aarav Krishnan",
+      "linkedStudentIds": [
+        "std_vt_2601"
+      ],
+      "accountStatus": "active",
+      "isDemo": true,
+      "passwordHash": "985f72858f30ab07575918cd6143f261:3b5fb7075d8cb13b5f287ab5a0951bc05a95caa5b6fe7b21e2a33facc0701cbc0a3886ac623c512d435b9912b1bfc2dc0a2c95df36043b8a83440992e90f666d",
+      "createdAt": "2026-12-11T04:48:35.230Z",
+      "updatedAt": "2026-12-11T04:48:35.230Z",
+      "authProvider": "local"
+    },
+    {
+      "uid": "usr_std_ananya",
+      "email": "ananya.vt2602@vinayagatuition.in",
+      "role": "student",
+      "displayName": "Ananya Sundaram",
+      "linkedStudentIds": [
+        "std_vt_2602"
+      ],
+      "accountStatus": "active",
+      "isDemo": true,
+      "passwordHash": "d2f79097d73a071ac6a28e0809596a7a:f567f8ac9b5deeb1e123d797174aebfd55bab398a64a495a261b388305325dc7d7f23adc4724326a658bc8691c3c4c3fd9441c1eedd9d118539ccd8e3629b076",
+      "createdAt": "2026-12-11T04:48:35.230Z",
+      "updatedAt": "2026-12-11T04:48:35.230Z",
+      "authProvider": "local"
+    }
+  ],
+  "students": [
+    {
+      "id": "std_vt_2601",
+      "admissionId": "VT-2026-001",
+      "fullName": "Aarav Krishnan",
+      "dob": "2011-05-14",
+      "age": 15,
+      "gender": "Male",
+      "standard": "Standard 10",
+      "schoolName": "Bharathi Matriculation Higher Secondary School",
+      "parentName": "Krishnan Natarajan",
+      "parentPhone": "98422 41029",
+      "studentPhone": "98422 41030",
+      "email": "aarav.vt2601@vinayagatuition.in",
+      "address": "14 Gandhi Nagar, Peelamedu, Coimbatore - 641004",
+      "admissionDate": "2026-06-05",
+      "monthlyFee": 2800,
+      "batchId": "batch_evening_10",
+      "batchName": "Morning & Evening Scholars (Std 10)",
+      "subjects": [
+        "English",
+        "Tamil",
+        "Mathematics",
+        "Science",
+        "Social Science"
+      ],
+      "accountStatus": "active",
+      "userId": "usr_std_aarav",
+      "pendingProfileUpdate": null,
+      "isDemo": true,
+      "createdAt": "2026-12-11T04:48:35.230Z",
+      "updatedAt": "2026-12-11T04:48:35.230Z"
+    },
+    {
+      "id": "std_vt_2602",
+      "admissionId": "VT-2026-002",
+      "fullName": "Ananya Sundaram",
+      "dob": "2009-09-22",
+      "age": 17,
+      "gender": "Female",
+      "standard": "Standard 12",
+      "schoolName": "PSG Sarvajana Higher Secondary School",
+      "parentName": "Meenakshi Sundaram",
+      "parentPhone": "94431 77812",
+      "studentPhone": "94431 77813",
+      "email": "ananya.vt2602@vinayagatuition.in",
+      "address": "28 Anna Street, Saibaba Colony, Coimbatore - 641011",
+      "admissionDate": "2026-06-08",
+      "monthlyFee": 4000,
+      "batchId": "batch_stem_12",
+      "batchName": "Board Excellence Batch (Std 12)",
+      "subjects": [
+        "English",
+        "Mathematics",
+        "Physics",
+        "Chemistry",
+        "Computer Science"
+      ],
+      "accountStatus": "active",
+      "userId": "usr_std_ananya",
+      "pendingProfileUpdate": null,
+      "isDemo": true,
+      "createdAt": "2026-12-11T04:48:35.230Z",
+      "updatedAt": "2026-12-11T04:48:35.230Z"
+    },
+    {
+      "id": "std_vt_2603",
+      "admissionId": "VT-2026-003",
+      "fullName": "Rohan Venkatesh",
+      "dob": "2013-02-11",
+      "age": 13,
+      "gender": "Male",
+      "standard": "Standard 8",
+      "schoolName": "National Model Matriculation School",
+      "parentName": "Venkatesh Raman",
+      "parentPhone": "97894 22105",
+      "email": "rohan.vt2603@vinayagatuition.in",
+      "address": "9 Kamarajar Road, Singanallur, Coimbatore - 641005",
+      "admissionDate": "2026-07-01",
+      "monthlyFee": 2000,
+      "batchId": "batch_foundation_8",
+      "batchName": "Foundation Batch (Std 8)",
+      "subjects": [
+        "English",
+        "Tamil",
+        "Mathematics",
+        "Science",
+        "Social Science"
+      ],
+      "accountStatus": "active",
+      "pendingProfileUpdate": null,
+      "isDemo": true,
+      "createdAt": "2026-12-11T04:48:35.230Z",
+      "updatedAt": "2026-12-11T04:48:35.230Z"
+    },
+    {
+      "id": "std_vt_2604",
+      "admissionId": "VT-2026-004",
+      "fullName": "Harini Balasubramanian",
+      "dob": "2011-11-03",
+      "age": 15,
+      "gender": "Female",
+      "standard": "Standard 10",
+      "schoolName": "Avila Convent Matriculation School",
+      "parentName": "Balasubramanian K",
+      "parentPhone": "99440 51208",
+      "email": "harini.vt2604@vinayagatuition.in",
+      "address": "42 Race Course Road, Coimbatore - 641018",
+      "admissionDate": "2026-12-11",
+      "monthlyFee": 2800,
+      "batchId": "batch_evening_10",
+      "batchName": "Morning & Evening Scholars (Std 10)",
+      "subjects": [
+        "English",
+        "Tamil",
+        "Mathematics",
+        "Science",
+        "Social Science"
+      ],
+      "accountStatus": "pending",
+      "pendingProfileUpdate": null,
+      "isDemo": true,
+      "createdAt": "2026-12-11T04:48:35.230Z",
+      "updatedAt": "2026-12-11T04:48:35.230Z"
+    }
+  ],
+  "classes": [
+    {
+      "id": "cls_std_1",
+      "standard": "Standard 1",
+      "monthlyFee": 1200,
+      "subjects": [
+        "English",
+        "Tamil",
+        "Mathematics",
+        "Environmental Studies"
+      ],
+      "updatedAt": "2026-12-11T04:48:35.231Z"
+    },
+    {
+      "id": "cls_std_2",
+      "standard": "Standard 2",
+      "monthlyFee": 1200,
+      "subjects": [
+        "English",
+        "Tamil",
+        "Mathematics",
+        "Environmental Studies"
+      ],
+      "updatedAt": "2026-12-11T04:48:35.231Z"
+    },
+    {
+      "id": "cls_std_3",
+      "standard": "Standard 3",
+      "monthlyFee": 1400,
+      "subjects": [
+        "English",
+        "Tamil",
+        "Mathematics",
+        "Science",
+        "Social Science"
+      ],
+      "updatedAt": "2026-12-11T04:48:35.231Z"
+    },
+    {
+      "id": "cls_std_4",
+      "standard": "Standard 4",
+      "monthlyFee": 1400,
+      "subjects": [
+        "English",
+        "Tamil",
+        "Mathematics",
+        "Science",
+        "Social Science"
+      ],
+      "updatedAt": "2026-12-11T04:48:35.231Z"
+    },
+    {
+      "id": "cls_std_5",
+      "standard": "Standard 5",
+      "monthlyFee": 1500,
+      "subjects": [
+        "English",
+        "Tamil",
+        "Mathematics",
+        "Science",
+        "Social Science"
+      ],
+      "updatedAt": "2026-12-11T04:48:35.231Z"
+    },
+    {
+      "id": "cls_std_6",
+      "standard": "Standard 6",
+      "monthlyFee": 1800,
+      "subjects": [
+        "English",
+        "Tamil",
+        "Mathematics",
+        "Science",
+        "Social Science"
+      ],
+      "updatedAt": "2026-12-11T04:48:35.231Z"
+    },
+    {
+      "id": "cls_std_7",
+      "standard": "Standard 7",
+      "monthlyFee": 1800,
+      "subjects": [
+        "English",
+        "Tamil",
+        "Mathematics",
+        "Science",
+        "Social Science"
+      ],
+      "updatedAt": "2026-12-11T04:48:35.231Z"
+    },
+    {
+      "id": "cls_std_8",
+      "standard": "Standard 8",
+      "monthlyFee": 2000,
+      "subjects": [
+        "English",
+        "Tamil",
+        "Mathematics",
+        "Science",
+        "Social Science"
+      ],
+      "updatedAt": "2026-12-11T04:48:35.231Z"
+    },
+    {
+      "id": "cls_std_9",
+      "standard": "Standard 9",
+      "monthlyFee": 2400,
+      "subjects": [
+        "English",
+        "Tamil",
+        "Mathematics",
+        "Physics",
+        "Chemistry",
+        "Biology"
+      ],
+      "updatedAt": "2026-12-11T04:48:35.231Z"
+    },
+    {
+      "id": "cls_std_10",
+      "standard": "Standard 10",
+      "monthlyFee": 2800,
+      "subjects": [
+        "English",
+        "Tamil",
+        "Mathematics",
+        "Science",
+        "Social Science"
+      ],
+      "updatedAt": "2026-12-11T04:48:35.231Z"
+    },
+    {
+      "id": "cls_std_11",
+      "standard": "Standard 11",
+      "monthlyFee": 3500,
+      "subjects": [
+        "English",
+        "Mathematics",
+        "Physics",
+        "Chemistry",
+        "Computer Science"
+      ],
+      "updatedAt": "2026-12-11T04:48:35.231Z"
+    },
+    {
+      "id": "cls_std_12",
+      "standard": "Standard 12",
+      "monthlyFee": 4000,
+      "subjects": [
+        "English",
+        "Mathematics",
+        "Physics",
+        "Chemistry",
+        "Computer Science"
+      ],
+      "updatedAt": "2026-12-11T04:48:35.231Z"
+    }
+  ],
+  "batches": [
+    {
+      "id": "batch_evening_10",
+      "name": "Morning & Evening Scholars (Std 10)",
+      "standard": "Standard 10",
+      "timing": "5:00 PM - 7:00 PM",
+      "teacherName": "DIVYABHARATHI MAHENDRAN",
+      "capacity": 25,
+      "createdAt": "2026-12-11T04:48:35.230Z"
+    },
+    {
+      "id": "batch_stem_12",
+      "name": "Board Excellence Batch (Std 12)",
+      "standard": "Standard 12",
+      "timing": "6:00 PM - 8:30 PM",
+      "teacherName": "DIVYABHARATHI MAHENDRAN",
+      "capacity": 20,
+      "createdAt": "2026-12-11T04:48:35.230Z"
+    },
+    {
+      "id": "batch_foundation_8",
+      "name": "Foundation Batch (Std 8)",
+      "standard": "Standard 8",
+      "timing": "4:30 PM - 6:00 PM",
+      "teacherName": "Karthik Subramanian (Staff)",
+      "capacity": 25,
+      "createdAt": "2026-12-11T04:48:35.230Z"
+    }
+  ],
+  "attendance": [
+    {
+      "id": "att_1",
+      "studentId": "std_vt_2601",
+      "admissionId": "VT-2026-001",
+      "studentName": "Aarav Krishnan",
+      "standard": "Standard 10",
+      "batchId": "batch_evening_10",
+      "date": "2026-12-09",
+      "status": "present",
+      "remarks": "Completed algebra worksheet early",
+      "markedBy": "DIVYABHARATHI MAHENDRAN",
+      "updatedAt": "2026-12-11T04:48:35.230Z"
+    },
+    {
+      "id": "att_2",
+      "studentId": "std_vt_2601",
+      "admissionId": "VT-2026-001",
+      "studentName": "Aarav Krishnan",
+      "standard": "Standard 10",
+      "batchId": "batch_evening_10",
+      "date": "2026-12-10",
+      "status": "present",
+      "markedBy": "DIVYABHARATHI MAHENDRAN",
+      "updatedAt": "2026-12-11T04:48:35.230Z"
+    },
+    {
+      "id": "att_3",
+      "studentId": "std_vt_2601",
+      "admissionId": "VT-2026-001",
+      "studentName": "Aarav Krishnan",
+      "standard": "Standard 10",
+      "batchId": "batch_evening_10",
+      "date": "2026-12-11",
+      "status": "present",
+      "markedBy": "DIVYABHARATHI MAHENDRAN",
+      "updatedAt": "2026-12-11T04:48:35.230Z"
+    },
+    {
+      "id": "att_4",
+      "studentId": "std_vt_2602",
+      "admissionId": "VT-2026-002",
+      "studentName": "Ananya Sundaram",
+      "standard": "Standard 12",
+      "batchId": "batch_stem_12",
+      "date": "2026-12-09",
+      "status": "present",
+      "markedBy": "DIVYABHARATHI MAHENDRAN",
+      "updatedAt": "2026-12-11T04:48:35.230Z"
+    },
+    {
+      "id": "att_5",
+      "studentId": "std_vt_2602",
+      "admissionId": "VT-2026-002",
+      "studentName": "Ananya Sundaram",
+      "standard": "Standard 12",
+      "batchId": "batch_stem_12",
+      "date": "2026-12-10",
+      "status": "late",
+      "remarks": "Arrived 10 mins after school bus delay",
+      "markedBy": "DIVYABHARATHI MAHENDRAN",
+      "updatedAt": "2026-12-11T04:48:35.230Z"
+    },
+    {
+      "id": "att_6",
+      "studentId": "std_vt_2602",
+      "admissionId": "VT-2026-002",
+      "studentName": "Ananya Sundaram",
+      "standard": "Standard 12",
+      "batchId": "batch_stem_12",
+      "date": "2026-12-11",
+      "status": "present",
+      "markedBy": "DIVYABHARATHI MAHENDRAN",
+      "updatedAt": "2026-12-11T04:48:35.230Z"
+    },
+    {
+      "id": "att_7",
+      "studentId": "std_vt_2603",
+      "admissionId": "VT-2026-003",
+      "studentName": "Rohan Venkatesh",
+      "standard": "Standard 8",
+      "batchId": "batch_foundation_8",
+      "date": "2026-12-11",
+      "status": "absent",
+      "remarks": "Family function informed by parent",
+      "markedBy": "Karthik Subramanian",
+      "updatedAt": "2026-12-11T04:48:35.230Z"
+    }
+  ],
+  "exams": [
+    {
+      "id": "exm_midterm_10_math",
+      "name": "Unit Test I — Trigonometry & Quadratic Equations",
+      "standard": "Standard 10",
+      "subject": "Mathematics",
+      "examDate": "2026-12-10",
+      "maxMarks": 100,
+      "passMarks": 35,
+      "createdBy": "DIVYABHARATHI MAHENDRAN",
+      "createdAt": "2026-12-11T04:48:35.230Z"
+    },
+    {
+      "id": "exm_midterm_10_sci",
+      "name": "Unit Test I — Optics & Chemical Reactions",
+      "standard": "Standard 10",
+      "subject": "Science",
+      "examDate": "2026-12-09",
+      "maxMarks": 100,
+      "passMarks": 35,
+      "createdBy": "DIVYABHARATHI MAHENDRAN",
+      "createdAt": "2026-12-11T04:48:35.230Z"
+    },
+    {
+      "id": "exm_midterm_12_phy",
+      "name": "Monthly Assessment — Electrostatics",
+      "standard": "Standard 12",
+      "subject": "Physics",
+      "examDate": "2026-12-10",
+      "maxMarks": 100,
+      "passMarks": 35,
+      "createdBy": "DIVYABHARATHI MAHENDRAN",
+      "createdAt": "2026-12-11T04:48:35.230Z"
+    }
+  ],
+  "marks": [
+    {
+      "id": "mrk_1",
+      "examId": "exm_midterm_10_math",
+      "examName": "Unit Test I — Trigonometry & Quadratic Equations",
+      "examDate": "2026-12-10",
+      "studentId": "std_vt_2601",
+      "admissionId": "VT-2026-001",
+      "studentName": "Aarav Krishnan",
+      "standard": "Standard 10",
+      "subject": "Mathematics",
+      "marksObtained": 92,
+      "maxMarks": 100,
+      "percentage": 92,
+      "grade": "A+",
+      "remarks": "Excellent problem-solving speed and clear steps.",
+      "updatedBy": "DIVYABHARATHI MAHENDRAN",
+      "updatedAt": "2026-12-11T04:48:35.230Z"
+    },
+    {
+      "id": "mrk_2",
+      "examId": "exm_midterm_10_sci",
+      "examName": "Unit Test I — Optics & Chemical Reactions",
+      "examDate": "2026-12-09",
+      "studentId": "std_vt_2601",
+      "admissionId": "VT-2026-001",
+      "studentName": "Aarav Krishnan",
+      "standard": "Standard 10",
+      "subject": "Science",
+      "marksObtained": 86,
+      "maxMarks": 100,
+      "percentage": 86,
+      "grade": "A",
+      "remarks": "Good diagrams; practice balancing redox equations.",
+      "updatedBy": "Karthik Subramanian",
+      "updatedAt": "2026-12-11T04:48:35.230Z"
+    },
+    {
+      "id": "mrk_3",
+      "examId": "exm_midterm_12_phy",
+      "examName": "Monthly Assessment — Electrostatics",
+      "examDate": "2026-12-10",
+      "studentId": "std_vt_2602",
+      "admissionId": "VT-2026-002",
+      "studentName": "Ananya Sundaram",
+      "standard": "Standard 12",
+      "subject": "Physics",
+      "marksObtained": 95,
+      "maxMarks": 100,
+      "percentage": 95,
+      "grade": "A+",
+      "remarks": "Top scorer in Electrostatics derivations.",
+      "updatedBy": "DIVYABHARATHI MAHENDRAN",
+      "updatedAt": "2026-12-11T04:48:35.230Z"
+    }
+  ],
+  "payments": [
+    {
+      "id": "pay_demo_1001",
+      "studentId": "std_vt_2601",
+      "admissionId": "VT-2026-001",
+      "studentName": "Aarav Krishnan",
+      "standard": "Standard 10",
+      "parentName": "Krishnan Natarajan",
+      "totalFee": 2800,
+      "amount": 1400,
+      "remainingBalance": 1400,
+      "method": "Google Pay",
+      "status": "verified",
+      "razorpayOrderId": "order_demo_vt_1001",
+      "razorpayPaymentId": "pay_demo_gpay_1001",
+      "receiptNumber": "VT-RCP-2026-1001",
+      "feeMonth": "December 2026",
+      "isDemo": true,
+      "paidAt": "2026-12-10"
+    },
+    {
+      "id": "pay_demo_1002",
+      "studentId": "std_vt_2602",
+      "admissionId": "VT-2026-002",
+      "studentName": "Ananya Sundaram",
+      "standard": "Standard 12",
+      "parentName": "Meenakshi Sundaram",
+      "totalFee": 4000,
+      "amount": 4000,
+      "remainingBalance": 0,
+      "method": "UPI",
+      "status": "verified",
+      "razorpayOrderId": "order_demo_vt_1002",
+      "razorpayPaymentId": "pay_demo_upi_1002",
+      "receiptNumber": "VT-RCP-2026-1002",
+      "feeMonth": "December 2026",
+      "isDemo": true,
+      "paidAt": "2026-12-09"
+    }
+  ],
+  "receipts": [
+    {
+      "id": "rcp_demo_1001",
+      "receiptNumber": "VT-RCP-2026-1001",
+      "paymentId": "pay_demo_1001",
+      "studentId": "std_vt_2601",
+      "admissionId": "VT-2026-001",
+      "studentName": "Aarav Krishnan",
+      "standard": "Standard 10",
+      "parentName": "Krishnan Natarajan",
+      "paidAt": "2026-12-10",
+      "totalFee": 2800,
+      "amountPaid": 1400,
+      "remainingBalance": 1400,
+      "method": "Google Pay",
+      "transactionId": "pay_demo_gpay_1001",
+      "status": "DEMO VERIFIED",
+      "feeMonth": "December 2026",
+      "isDemo": true
+    },
+    {
+      "id": "rcp_demo_1002",
+      "receiptNumber": "VT-RCP-2026-1002",
+      "paymentId": "pay_demo_1002",
+      "studentId": "std_vt_2602",
+      "admissionId": "VT-2026-002",
+      "studentName": "Ananya Sundaram",
+      "standard": "Standard 12",
+      "parentName": "Meenakshi Sundaram",
+      "paidAt": "2026-12-09",
+      "totalFee": 4000,
+      "amountPaid": 4000,
+      "remainingBalance": 0,
+      "method": "UPI",
+      "transactionId": "pay_demo_upi_1002",
+      "status": "DEMO VERIFIED",
+      "feeMonth": "December 2026",
+      "isDemo": true
+    }
+  ],
+  "notifications": [
+    {
+      "id": "ntf_ab362b8e43a1",
+      "recipientUid": "usr_admin_divya",
+      "recipientRole": "admin",
+      "title": "New Admission / Contact Inquiry",
+      "message": "Test Visitor (9876543210): Checking batch timings.",
+      "category": "system",
+      "read": false,
+      "createdAt": "2026-12-15T07:36:18.047Z"
+    },
+    {
+      "id": "notif_1",
+      "recipientUid": "usr_std_aarav",
+      "recipientRole": "student",
+      "studentId": "std_vt_2601",
+      "title": "Mathematics Unit Test Result Published",
+      "message": "You scored 92/100 (Grade A+) in Unit Test I — Trigonometry & Quadratic Equations.",
+      "category": "marks",
+      "read": false,
+      "createdAt": "2026-12-11T04:48:35.230Z"
+    },
+    {
+      "id": "notif_3",
+      "recipientUid": "usr_admin_divya",
+      "recipientRole": "admin",
+      "studentId": "std_vt_2604",
+      "title": "New Student Admission Pending Approval",
+      "message": "Harini Balasubramanian (Standard 10) submitted an admission request awaiting approval.",
+      "category": "admission",
+      "read": false,
+      "createdAt": "2026-12-11T04:48:35.230Z"
+    }
+  ],
+  "announcements": [
+    {
+      "id": "ann_1",
+      "title": "Weekly Saturday Doubt-Clearing & Revision Clinic",
+      "message": "Special revision session for Standard 10 & 12 Mathematics and Physics this Saturday from 9:30 AM to 12:00 PM.",
+      "targetScope": "all",
+      "createdBy": "DIVYABHARATHI MAHENDRAN",
+      "createdAt": "2026-12-11T04:48:35.230Z"
+    }
+  ],
+  "inquiries": [],
+  "pendingOrders": [],
+  "settings": {
+    "centerName": "VINAYAGA TUITION",
+    "administratorName": "DIVYABHARATHI MAHENDRAN",
+    "designation": "Tuition Teacher & Administrator",
+    "tagline": "Learn • Grow • Excel",
+    "phone": "95971 68863",
+    "whatsappNumber": "919597168863",
+    "address": "Address configurable in Admin Settings (Coimbatore, Tamil Nadu)",
+    "dueDayOfMonth": 10,
+    "gstEnabled": false,
+    "gstRate": 0,
+    "demoMode": false,
+    "whatsappConfigured": true,
+    "razorpayConfigured": true,
+    "updatedAt": "2026-12-11T04:48:35.230Z",
+    "officialEmail": "darsin.2501028@srec.ac.in",
+    "website": "www.vinayagatuition.com",
+    "emailConfigured": false
+  },
+  "receiptCounter": 1002,
+  "admissionCounter": 4
+}

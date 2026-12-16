@@ -26,10 +26,8 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isVerifiedUser() && (
-        request.auth.token.email == 'darsin.2501028@srec.ac.in' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-      );
+      return (isVerifiedUser() && request.auth.token.email == 'darsin.2501028@srec.ac.in') ||
+        (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
 
     function isValidUserDoc(data) {

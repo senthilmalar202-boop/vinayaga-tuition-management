@@ -7,13 +7,66 @@ import { apiRequest, getAuthToken, setAuthToken } from './lib/api.ts';
 import { auth } from './lib/firebase.ts';
 import { AdminDashboard, type WorkspaceData } from './pages/AdminDashboard.tsx';
 import { HomePage } from './pages/HomePage.tsx';
-import { LoginPage } from './pages/LoginPage.tsx';
+import { LoginPage, type LoginSuccessOptions } from './pages/LoginPage.tsx';
 import { StudentDashboard } from './pages/StudentDashboard.tsx';
 import type { CenterSettings, ClassConfig, UserAccount } from './types.ts';
+
+const DEFAULT_CENTER_SETTINGS: CenterSettings = {
+  centerName: 'VINAYAGA TUITION',
+  administratorName: 'DIVYABHARATHI MAHENDRAN',
+  designation: 'Tuition Teacher & Administrator',
+  tagline: 'Learn • Grow • Excel',
+  phone: '95971 68863',
+  whatsappNumber: '919597168863',
+  officialEmail: 'darsin.2501028@srec.ac.in',
+  website: 'www.vinayagatuition.com',
+  address: 'Coimbatore, Tamil Nadu',
+  dueDayOfMonth: 10,
+  gstEnabled: false,
+  gstRate: 0,
+  demoMode: false,
+  whatsappConfigured: false,
+  razorpayConfigured: false,
+  updatedAt: new Date().toISOString(),
+};
+
+const DEFAULT_CLASSES: ClassConfig[] = Array.from({ length: 12 }, (_, idx) => ({
+  id: `cls_std_${idx + 1}`,
+  standard: `Standard ${idx + 1}`,
+  monthlyFee: idx < 2 ? 1200 : idx < 4 ? 1400 : idx < 7 ? 1800 : idx < 9 ? 2400 : idx === 9 ? 2800 : 3500,
+  subjects: ['English', 'Tamil', 'Mathematics', 'Science', 'Social Science'],
+  updatedAt: new Date().toISOString(),
+}));
+
+function buildFirebaseFallbackWorkspace(
+  user: UserAccount,
+  info: {
+    settings: CenterSettings | null;
+    classes: ClassConfig[];
+  }
+): WorkspaceData {
+  return {
+    user,
+    settings: info.settings || DEFAULT_CENTER_SETTINGS,
+    students: [],
+    classes: info.classes.length > 0 ? info.classes : DEFAULT_CLASSES,
+    batches: [],
+    attendance: [],
+    exams: [],
+    marks: [],
+    payments: [],
+    receipts: [],
+    notifications: [],
+    announcements: [],
+    inquiries: [],
+    portalUsers: [user],
+  };
+}
 
 function AppContent() {
   const [route, setRoute] = useState<PublicRoute>('home');
   const [activeSection, setActiveSection] = useState<HomeSectionId>('home-section');
+  const [backendAvailable, setBackendAvailable] = useState(false);
 
   const [publicInfo, setPublicInfo] = useState<{
     settings: CenterSettings | null;
@@ -21,8 +74,8 @@ function AppContent() {
     stats: { activeStudents: number; standardsCount: number; batchesCount: number };
     adminClaimed: boolean;
   }>({
-    settings: null,
-    classes: [],
+    settings: DEFAULT_CENTER_SETTINGS,
+    classes: DEFAULT_CLASSES,
     stats: { activeStudents: 0, standardsCount: 12, batchesCount: 3 },
     adminClaimed: true,
   });
@@ -34,33 +87,46 @@ function AppContent() {
   const navScrollLockUntilRef = useRef<number>(0);
 
   const loadPublicInfo = useCallback(async () => {
+    if (typeof window !== 'undefined' && window.location.hostname.endsWith('.vercel.app')) {
+      setBackendAvailable(false);
+      return;
+    }
     try {
-      const data = await apiRequest<typeof publicInfo>('/api/public/info');
-      setPublicInfo(data);
+      const resp = await fetch('/api/public/info');
+      const contentType = resp.headers.get('content-type') || '';
+      if (!resp.ok || !contentType.includes('application/json')) {
+        setBackendAvailable(false);
+        return;
+      }
+      const data = (await resp.json()) as typeof publicInfo;
+      if (data && typeof data === 'object' && 'settings' in data) {
+        setBackendAvailable(true);
+        setPublicInfo(data);
+      }
     } catch {
-      // Ignore transient boot check
+      setBackendAvailable(false);
     }
   }, []);
 
   const refreshWorkspace = useCallback(async () => {
-    if (!getAuthToken()) return;
+    if (!backendAvailable || !getAuthToken()) return;
     try {
       const data = await apiRequest<WorkspaceData>('/api/dashboard/workspace');
       setWorkspace(data);
     } catch {
-      // Token may have expired
+      // Token may have expired or backend unavailable
     }
-  }, []);
+  }, [backendAvailable]);
 
   useEffect(() => {
     void loadPublicInfo();
   }, [loadPublicInfo]);
 
-  // Real-time WebSocket subscription while authenticated
+  // Real-time WebSocket subscription while authenticated against Express backend
   useEffect(() => {
     const token = getAuthToken();
     const uid = workspace?.user?.uid;
-    if (!token || !uid) {
+    if (!backendAvailable || !token || !uid) {
       setWsConnected(false);
       return;
     }
@@ -130,7 +196,7 @@ function AppContent() {
       if (wsRef.current) wsRef.current.close();
       setWsConnected(false);
     };
-  }, [workspace?.user?.uid, refreshWorkspace]);
+  }, [backendAvailable, workspace?.user?.uid, refreshWorkspace]);
 
   function handleNavigate(nextRoute: PublicRoute, sectionId?: HomeSectionId) {
     const switchingFromLogin = route !== nextRoute;
@@ -158,7 +224,29 @@ function AppContent() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  async function handleSuccessLogin(_user: UserAccount, token: string) {
+  async function handleSuccessLogin(
+    user: UserAccount,
+    token: string,
+    options?: LoginSuccessOptions
+  ) {
+    if (options?.authSource === 'firebase') {
+      if (backendAvailable && options.backendToken) {
+        setAuthToken(options.backendToken);
+        try {
+          const data = await apiRequest<WorkspaceData>('/api/dashboard/workspace');
+          setWorkspace(data);
+          window.scrollTo({ top: 0 });
+          return;
+        } catch {
+          // Fall back cleanly to Firebase workspace
+        }
+      }
+      setAuthToken(null);
+      setWorkspace(buildFirebaseFallbackWorkspace(user, publicInfo));
+      window.scrollTo({ top: 0 });
+      return;
+    }
+
     setAuthToken(token);
     const data = await apiRequest<WorkspaceData>('/api/dashboard/workspace');
     setWorkspace(data);
@@ -240,8 +328,9 @@ function AppContent() {
         )}
         {route === 'login' && (
           <LoginPage
-            adminClaimed={publicInfo.adminClaimed}
-            onSuccessLogin={(u, t) => void handleSuccessLogin(u, t)}
+            backendAvailable={backendAvailable}
+            officialAdminEmail={publicInfo.settings?.officialEmail}
+            onSuccessLogin={(u, t, opts) => handleSuccessLogin(u, t, opts)}
           />
         )}
       </main>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
-import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
+import { collection, doc, getDoc, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import {
   BarChart,
   Bar,
@@ -205,47 +205,74 @@ export function AdminDashboard({
   }, []);
 
   useEffect(() => {
-    if (!isFullAdmin || !firebaseUser?.uid || !firebaseUser.emailVerified) {
+    if (!isFullAdmin || !firebaseUser?.uid) {
       setFirestoreInquiries([]);
       return;
     }
-    const q = query(
-      collection(db, 'admissionInquiries'),
-      orderBy('createdAt', 'desc'),
-      limit(50)
-    );
-    const unsubscribe = onSnapshot(
-      q,
-      (snapshot) => {
-        const rows: ContactInquiry[] = snapshot.docs.map((docSnap) => {
-          const d = docSnap.data() as {
-            name?: unknown;
-            phone?: unknown;
-            email?: unknown;
-            studentStandard?: unknown;
-            message?: unknown;
-            createdAt?: { toDate?: () => Date };
-          };
-          return {
-            id: docSnap.id,
-            name: String(d.name || ''),
-            phone: String(d.phone || ''),
-            email: d.email ? String(d.email) : undefined,
-            studentStandard: d.studentStandard ? String(d.studentStandard) : undefined,
-            message: String(d.message || ''),
-            createdAt:
-              typeof d.createdAt?.toDate === 'function'
-                ? d.createdAt.toDate().toISOString()
-                : new Date().toISOString(),
-          };
-        });
-        setFirestoreInquiries(rows);
-      },
-      (err) => {
-        handleFirestoreError(err, OperationType.LIST, 'admissionInquiries');
+
+    let cancelled = false;
+    let unsubscribe: (() => void) | undefined;
+
+    async function subscribeIfAuthorized() {
+      if (!firebaseUser?.uid) return;
+      let canQueryInquiries = Boolean(firebaseUser.emailVerified);
+      if (!canQueryInquiries) {
+        try {
+          const adminMarker = await getDoc(doc(db, 'admins', firebaseUser.uid));
+          canQueryInquiries = adminMarker.exists();
+        } catch {
+          canQueryInquiries = false;
+        }
       }
-    );
-    return unsubscribe;
+      if (cancelled || !canQueryInquiries) {
+        if (!cancelled) setFirestoreInquiries([]);
+        return;
+      }
+
+      const q = query(
+        collection(db, 'admissionInquiries'),
+        orderBy('createdAt', 'desc'),
+        limit(50)
+      );
+      unsubscribe = onSnapshot(
+        q,
+        (snapshot) => {
+          const rows: ContactInquiry[] = snapshot.docs.map((docSnap) => {
+            const d = docSnap.data() as {
+              name?: unknown;
+              phone?: unknown;
+              email?: unknown;
+              studentStandard?: unknown;
+              message?: unknown;
+              createdAt?: { toDate?: () => Date };
+            };
+            return {
+              id: docSnap.id,
+              name: String(d.name || ''),
+              phone: String(d.phone || ''),
+              email: d.email ? String(d.email) : undefined,
+              studentStandard: d.studentStandard ? String(d.studentStandard) : undefined,
+              message: String(d.message || ''),
+              createdAt:
+                typeof d.createdAt?.toDate === 'function'
+                  ? d.createdAt.toDate().toISOString()
+                  : new Date().toISOString(),
+            };
+          });
+          setFirestoreInquiries(rows);
+        },
+        (err) => {
+          handleFirestoreError(err, OperationType.LIST, 'admissionInquiries');
+        }
+      );
+    }
+
+    void subscribeIfAuthorized();
+
+    return () => {
+      cancelled = true;
+      if (unsubscribe) unsubscribe();
+    };
   }, [isFullAdmin, firebaseUser?.uid, firebaseUser?.emailVerified]);
 
   const combinedInquiries = useMemo(() => {

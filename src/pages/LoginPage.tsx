@@ -1,22 +1,85 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { signInWithPopup } from 'firebase/auth';
+import { useState, type FormEvent } from 'react';
+import {
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  type User as FirebaseUser,
+} from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
 import { Lock } from 'lucide-react';
 import { VinayagarLogo } from '../components/VinayagarLogo.tsx';
 import { apiRequest, setAuthToken } from '../lib/api.ts';
-import { auth, googleProvider } from '../lib/firebase.ts';
+import { auth, db, firebaseConfig, googleProvider } from '../lib/firebase.ts';
 import type { UserAccount, UserRole } from '../types.ts';
 
-interface LoginPageProps {
-  adminClaimed: boolean;
-  onSuccessLogin: (user: UserAccount, token: string) => void;
+export interface LoginSuccessOptions {
+  authSource: 'backend' | 'firebase';
+  backendToken?: string;
 }
 
-function getFriendlyGoogleError(err: unknown): string {
+interface LoginPageProps {
+  backendAvailable: boolean;
+  officialAdminEmail?: string;
+  onSuccessLogin: (
+    user: UserAccount,
+    token: string,
+    options?: LoginSuccessOptions
+  ) => Promise<void> | void;
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PRIMARY_ADMIN_EMAIL = 'darsin.2501028@srec.ac.in';
+
+class UnauthorizedAdminError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'UnauthorizedAdminError';
+  }
+}
+
+function getFriendlyFirebaseAuthError(err: unknown, context: 'email' | 'google' | 'reset'): string {
+  if (err instanceof UnauthorizedAdminError) {
+    return err.message;
+  }
+
   const code =
     typeof err === 'object' && err !== null && 'code' in err
       ? String((err as { code?: unknown }).code || '')
       : '';
 
+  if (
+    code === 'auth/invalid-credential' ||
+    code === 'auth/wrong-password' ||
+    code === 'auth/user-not-found'
+  ) {
+    return context === 'reset'
+      ? 'No Firebase account was found for that Mail ID.'
+      : 'Invalid admin email or password. Please check your credentials and try again.';
+  }
+  if (code === 'auth/invalid-email') {
+    return 'Please enter a valid Mail ID.';
+  }
+  if (code === 'auth/missing-password') {
+    return 'Please enter your portal password.';
+  }
+  if (code === 'auth/user-disabled') {
+    return 'This administrator account has been disabled. Please contact system support.';
+  }
+  if (code === 'auth/too-many-requests') {
+    return 'Too many unsuccessful attempts. Please wait a few minutes and try again.';
+  }
+  if (code === 'auth/network-request-failed' || code === 'unavailable') {
+    return 'Network error connecting to Firebase Authentication. Please check your internet connection and try again.';
+  }
+  if (code === 'auth/operation-not-allowed') {
+    return context === 'google'
+      ? 'Google sign-in provider is not enabled for this Firebase project.'
+      : 'Email/Password sign-in is not enabled in Firebase Authentication. Enable it under Authentication -> Sign-in method in Firebase Console.';
+  }
+  if (code === 'auth/unauthorized-domain') {
+    return 'This website domain is not yet authorized in Firebase Authentication. Add this domain under Authentication -> Settings -> Authorized domains in Firebase Console.';
+  }
   if (code === 'auth/popup-blocked') {
     return 'Google sign-in popup was blocked by your browser. Please allow popups for this site and try again.';
   }
@@ -26,59 +89,211 @@ function getFriendlyGoogleError(err: unknown): string {
   if (code === 'auth/cancelled-popup-request') {
     return 'Previous sign-in request was cancelled. Please click Sign in with Google again.';
   }
-  if (code === 'auth/unauthorized-domain') {
-    return 'This preview domain is not yet authorized in Firebase Auth. Please contact the administrator or sign in with your portal Mail ID and password.';
-  }
-  if (code === 'auth/network-request-failed') {
-    return 'Network error connecting to Google authentication. Please check your connection and retry.';
-  }
-  if (code === 'auth/operation-not-allowed') {
-    return 'Google sign-in provider is not enabled for this Firebase project.';
-  }
 
   if (err instanceof Error && err.message) {
-    if (err.message.toLowerCase() === 'request failed') {
-      return 'Unable to complete Google sign-in right now. Please try again or use your portal Mail ID and password.';
+    const lower = err.message.toLowerCase();
+    if (lower === 'request failed' || lower.includes('http 404')) {
+      return 'Unable to complete authentication right now. Please verify your Firebase configuration and try again.';
     }
     return err.message;
   }
 
-  return 'Google Sign-In could not be completed. Please try again.';
+  return context === 'google'
+    ? 'Google Sign-In could not be completed. Please try again.'
+    : 'Unable to sign in. Please check your credentials and try again.';
 }
 
-export function LoginPage({ adminClaimed, onSuccessLogin }: LoginPageProps) {
+async function verifyAuthorizedAdmin(
+  fbUser: FirebaseUser,
+  officialAdminEmail?: string
+): Promise<UserAccount> {
+  const normalizedEmail = (fbUser.email || '').trim().toLowerCase();
+  const allowedEmails = new Set(
+    [PRIMARY_ADMIN_EMAIL, officialAdminEmail?.trim().toLowerCase()].filter(
+      (value): value is string => Boolean(value)
+    )
+  );
+
+  let hasAdminMarker = false;
+  let adminMarkerName = '';
+  let userDocData: { role?: string; accountStatus?: string; displayName?: string } | null = null;
+
+  try {
+    const adminSnap = await getDoc(doc(db, 'admins', fbUser.uid));
+    if (adminSnap.exists()) {
+      const data = adminSnap.data() as { name?: unknown; accountStatus?: unknown };
+      if (data.accountStatus && data.accountStatus !== 'active') {
+        throw new UnauthorizedAdminError(
+          'This administrator account is deactivated. Contact system support.'
+        );
+      }
+      hasAdminMarker = true;
+      adminMarkerName = data.name ? String(data.name) : '';
+    }
+  } catch (err: unknown) {
+    if (err instanceof UnauthorizedAdminError) throw err;
+    const code =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code || '')
+        : '';
+    if (code === 'unavailable' && !allowedEmails.has(normalizedEmail)) {
+      throw new Error(
+        'Network error verifying administrator permissions. Please check your connection and try again.'
+      );
+    }
+  }
+
+  try {
+    const userSnap = await getDoc(doc(db, 'users', fbUser.uid));
+    if (userSnap.exists()) {
+      userDocData = userSnap.data() as {
+        role?: string;
+        accountStatus?: string;
+        displayName?: string;
+      };
+    }
+  } catch (err: unknown) {
+    const code =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code || '')
+        : '';
+    if (code === 'unavailable' && !allowedEmails.has(normalizedEmail) && !hasAdminMarker) {
+      throw new Error(
+        'Network error verifying administrator profile. Please check your connection and try again.'
+      );
+    }
+  }
+
+  if (userDocData?.role && userDocData.role !== 'admin') {
+    throw new UnauthorizedAdminError(
+      `This account is registered under the ${userDocData.role.toUpperCase()} portal and is not authorized for Admin access.`
+    );
+  }
+
+  if (userDocData?.accountStatus && userDocData.accountStatus !== 'active') {
+    throw new UnauthorizedAdminError(
+      'This administrator account is currently inactive. Contact DIVYABHARATHI MAHENDRAN (95971 68863).'
+    );
+  }
+
+  const isPrimaryAdminEmail = allowedEmails.has(normalizedEmail);
+  const isUserDocAdmin = userDocData?.role === 'admin';
+
+  if (!hasAdminMarker && !isUserDocAdmin && !isPrimaryAdminEmail) {
+    throw new UnauthorizedAdminError(
+      'Access denied: This account is not authorized to access the Admin Portal.'
+    );
+  }
+
+  const now = new Date().toISOString();
+  const displayName =
+    adminMarkerName ||
+    userDocData?.displayName ||
+    fbUser.displayName ||
+    'DIVYABHARATHI MAHENDRAN';
+
+  const isGoogleProvider = fbUser.providerData.some((p) => p.providerId === 'google.com');
+
+  return {
+    uid: fbUser.uid,
+    email: fbUser.email || normalizedEmail,
+    role: 'admin',
+    displayName,
+    linkedStudentIds: [],
+    authProvider: isGoogleProvider ? 'google' : 'local',
+    accountStatus: 'active',
+    isDemo: false,
+    createdAt: fbUser.metadata.creationTime || now,
+    updatedAt: now,
+  };
+}
+
+export function LoginPage({
+  backendAvailable,
+  officialAdminEmail,
+  onSuccessLogin,
+}: LoginPageProps) {
   const [role, setRole] = useState<UserRole>('admin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const [mode, setMode] = useState<'login' | 'forgot' | 'claim'>('login');
+  const [mode, setMode] = useState<'login' | 'forgot'>('login');
   const [resetCode, setResetCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [forgotStep, setForgotStep] = useState<'request' | 'confirm'>('request');
-
-  const [claimEmail, setClaimEmail] = useState('darsin.2501028@srec.ac.in');
-  const [claimPassword, setClaimPassword] = useState('');
-
-  const [googleStatus, setGoogleStatus] = useState<{ configured: boolean; message?: string }>({
-    configured: true,
-  });
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  useEffect(() => {
-    apiRequest<{ configured: boolean; message?: string }>('/api/auth/google/status')
-      .then((res) => setGoogleStatus(res))
-      .catch(() => setGoogleStatus({ configured: true }));
-  }, []);
+  const isFirebaseConfigured = Boolean(
+    firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.projectId
+  );
+
+  async function completeFirebaseAdminLogin(fbUser: FirebaseUser) {
+    let adminAccount: UserAccount;
+    try {
+      adminAccount = await verifyAuthorizedAdmin(fbUser, officialAdminEmail);
+    } catch (authzErr) {
+      await signOut(auth).catch(() => {});
+      throw authzErr;
+    }
+
+    const idToken = await fbUser.getIdToken(true);
+    let backendToken: string | undefined;
+    let resolvedAccount = adminAccount;
+
+    if (backendAvailable && fbUser.emailVerified) {
+      try {
+        const resp = await apiRequest<{ token: string; user: UserAccount }>('/api/auth/google', {
+          method: 'POST',
+          body: JSON.stringify({ idToken, role: 'admin' }),
+        });
+        if (resp.token && resp.user) {
+          backendToken = resp.token;
+          resolvedAccount = resp.user;
+        }
+      } catch {
+        // Proceed with direct Firebase-authenticated admin workspace when backend session sync is unavailable
+      }
+    }
+
+    await onSuccessLogin(resolvedAccount, idToken, {
+      authSource: 'firebase',
+      backendToken,
+    });
+  }
 
   async function handleLoginSubmit(e: FormEvent) {
     e.preventDefault();
+    if (loading) return;
+
     setLoading(true);
     setError(null);
     setNotice(null);
+
     try {
+      if (role === 'admin') {
+        const trimmedEmail = email.trim();
+        if (!trimmedEmail || !EMAIL_PATTERN.test(trimmedEmail)) {
+          setError('Please enter a valid admin Mail ID.');
+          return;
+        }
+        if (!password) {
+          setError('Please enter your admin password.');
+          return;
+        }
+        if (!isFirebaseConfigured) {
+          setError('Firebase Authentication is not configured for this project.');
+          return;
+        }
+
+        const cred = await signInWithEmailAndPassword(auth, trimmedEmail, password);
+        await completeFirebaseAdminLogin(cred.user);
+        return;
+      }
+
+      // Preserve existing Staff & Student backend login flow
       const resp = await apiRequest<{
         token: string;
         user: UserAccount;
@@ -93,37 +308,59 @@ export function LoginPage({ adminClaimed, onSuccessLogin }: LoginPageProps) {
 
       if (resp.token && resp.user) {
         setAuthToken(resp.token);
-        onSuccessLogin(resp.user, resp.token);
+        await onSuccessLogin(resp.user, resp.token, {
+          authSource: 'backend',
+          backendToken: resp.token,
+        });
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Unable to sign in. Please check your credentials.');
+      if (role === 'admin') {
+        setError(getFriendlyFirebaseAuthError(err, 'email'));
+      } else {
+        setError(
+          err instanceof Error ? err.message : 'Unable to sign in. Please check your credentials.'
+        );
+      }
     } finally {
       setLoading(false);
     }
   }
 
   async function handleGoogleLogin() {
+    if (loading) return;
+
     setLoading(true);
     setError(null);
     setNotice(null);
+
     try {
-      if (!googleStatus.configured) {
+      if (!isFirebaseConfigured) {
         setError(
-          googleStatus.message ||
-            'Google Sign-In is not configured on this server. Please sign in with your Mail ID and password.'
+          'Google Sign-In is not configured for this Firebase project. Please sign in with your Mail ID and password.'
         );
         return;
       }
+
       const cred = await signInWithPopup(auth, googleProvider);
+
+      if (role === 'admin') {
+        await completeFirebaseAdminLogin(cred.user);
+        return;
+      }
+
+      // Preserve existing Staff & Student Google backend flow
       const idToken = await cred.user.getIdToken(true);
       const resp = await apiRequest<{ token: string; user: UserAccount }>('/api/auth/google', {
         method: 'POST',
         body: JSON.stringify({ idToken, role }),
       });
       setAuthToken(resp.token);
-      onSuccessLogin(resp.user, resp.token);
+      await onSuccessLogin(resp.user, resp.token, {
+        authSource: 'backend',
+        backendToken: resp.token,
+      });
     } catch (err: unknown) {
-      setError(getFriendlyGoogleError(err));
+      setError(getFriendlyFirebaseAuthError(err, 'google'));
     } finally {
       setLoading(false);
     }
@@ -131,10 +368,28 @@ export function LoginPage({ adminClaimed, onSuccessLogin }: LoginPageProps) {
 
   async function handleForgotSubmit(e: FormEvent) {
     e.preventDefault();
+    if (loading) return;
+
     setLoading(true);
     setError(null);
     setNotice(null);
+
     try {
+      if (role === 'admin') {
+        const trimmedEmail = email.trim();
+        if (!trimmedEmail || !EMAIL_PATTERN.test(trimmedEmail)) {
+          setError('Please enter a valid admin Mail ID.');
+          return;
+        }
+        await sendPasswordResetEmail(auth, trimmedEmail);
+        setMode('login');
+        setForgotStep('request');
+        setNotice(
+          `Password reset link sent to ${trimmedEmail}. Please check your inbox and spam folder.`
+        );
+        return;
+      }
+
       if (forgotStep === 'request') {
         const res = await apiRequest<{ message: string }>('/api/auth/forgot-password', {
           method: 'POST',
@@ -154,28 +409,11 @@ export function LoginPage({ adminClaimed, onSuccessLogin }: LoginPageProps) {
         setNotice(res.message);
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Password recovery failed.');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleClaimAdmin(e: FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await apiRequest<{ token: string; user: UserAccount }>('/api/auth/claim-admin', {
-        method: 'POST',
-        body: JSON.stringify({
-          email: claimEmail,
-          password: claimPassword,
-        }),
-      });
-      setAuthToken(res.token);
-      onSuccessLogin(res.user, res.token);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Admin setup failed.');
+      if (role === 'admin') {
+        setError(getFriendlyFirebaseAuthError(err, 'reset'));
+      } else {
+        setError(err instanceof Error ? err.message : 'Password recovery failed.');
+      }
     } finally {
       setLoading(false);
     }
@@ -208,7 +446,9 @@ export function LoginPage({ adminClaimed, onSuccessLogin }: LoginPageProps) {
                 onClick={() => {
                   setRole(r);
                   setMode('login');
+                  setForgotStep('request');
                   setError(null);
+                  setNotice(null);
                 }}
                 className={`py-2 px-3 text-xs font-semibold rounded-lg transition-colors capitalize whitespace-nowrap ${
                   role === r
@@ -236,15 +476,6 @@ export function LoginPage({ adminClaimed, onSuccessLogin }: LoginPageProps) {
             <form onSubmit={handleLoginSubmit} className="space-y-4">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold text-[#B45309]">{roleLabels[role]}</p>
-                {!adminClaimed && role === 'admin' && (
-                  <button
-                    type="button"
-                    onClick={() => setMode('claim')}
-                    className="text-xs font-semibold text-[#0F2347] underline"
-                  >
-                    First-Run Admin Setup
-                  </button>
-                )}
               </div>
 
               <div>
@@ -276,6 +507,7 @@ export function LoginPage({ adminClaimed, onSuccessLogin }: LoginPageProps) {
                   type="button"
                   onClick={() => {
                     setMode('forgot');
+                    setForgotStep('request');
                     setError(null);
                     setNotice(null);
                   }}
@@ -341,6 +573,7 @@ export function LoginPage({ adminClaimed, onSuccessLogin }: LoginPageProps) {
                   onClick={() => {
                     setMode('login');
                     setForgotStep('request');
+                    setError(null);
                   }}
                   className="text-xs text-slate-600 underline"
                 >
@@ -359,7 +592,7 @@ export function LoginPage({ adminClaimed, onSuccessLogin }: LoginPageProps) {
                 />
               </div>
 
-              {forgotStep === 'confirm' && (
+              {role !== 'admin' && forgotStep === 'confirm' && (
                 <>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1.5">6-Digit Recovery Code</label>
@@ -387,53 +620,15 @@ export function LoginPage({ adminClaimed, onSuccessLogin }: LoginPageProps) {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 bg-[#0F2347] text-white text-sm font-semibold rounded-xl"
+                className="w-full py-3 bg-[#0F2347] hover:bg-[#19376D] disabled:opacity-60 text-white text-sm font-semibold rounded-xl transition-colors"
               >
-                {forgotStep === 'request' ? 'Request Recovery Code' : 'Update Password'}
-              </button>
-            </form>
-          )}
-
-          {mode === 'claim' && (
-            <form onSubmit={handleClaimAdmin} className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-lg font-bold text-[#0F2347]">
-                  Activate Production Admin Account
-                </h2>
-                <button type="button" onClick={() => setMode('login')} className="text-xs text-slate-600 underline">
-                  Back to Login
-                </button>
-              </div>
-              <p className="text-xs text-slate-600">
-                Set a dedicated production password for <strong>DIVYABHARATHI MAHENDRAN</strong>.
-              </p>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Admin Mail ID</label>
-                <input
-                  type="email"
-                  required
-                  value={claimEmail}
-                  onChange={(e) => setClaimEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Choose Strong Password (min 8 chars)</label>
-                <input
-                  type="password"
-                  required
-                  minLength={8}
-                  value={claimPassword}
-                  onChange={(e) => setClaimPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3 bg-[#0F2347] text-white text-sm font-semibold rounded-xl"
-              >
-                Activate Admin Account
+                {loading
+                  ? 'Sending...'
+                  : role === 'admin'
+                    ? 'Send Password Reset Email'
+                    : forgotStep === 'request'
+                      ? 'Request Recovery Code'
+                      : 'Update Password'}
               </button>
             </form>
           )}

@@ -128,6 +128,17 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function isValidAdmissionInquiry(data) {
+      return data.keys().hasAll(['name', 'phone', 'studentStandard', 'message', 'createdAt']) &&
+        data.keys().hasOnly(['name', 'phone', 'email', 'studentStandard', 'message', 'createdAt']) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 25 &&
+        (!('email' in data) || (data.email is string && data.email.size() >= 3 && data.email.size() <= 160 && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$'))) &&
+        data.studentStandard is string && data.studentStandard.size() >= 1 && data.studentStandard.size() <= 40 &&
+        data.message is string && data.message.size() >= 2 && data.message.size() <= 2000 &&
+        data.createdAt is timestamp;
+    }
+
     match /users/{userId} {
       allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
       allow list: if isAdmin();
@@ -245,6 +256,18 @@ service cloud.firestore {
         )
       );
       allow delete: if isAdmin() && isValidId(notificationId);
+    }
+
+    match /admissionInquiries/{inquiryId} {
+      allow get: if isAdmin() && isValidId(inquiryId);
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId) &&
+        isValidAdmissionInquiry(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(inquiryId) &&
+        isValidAdmissionInquiry(incoming()) &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(inquiryId);
     }
   }
 }

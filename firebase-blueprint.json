@@ -126,6 +126,20 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "recipientUid", "title", "message", "read", "createdAt"]
+    },
+    "AdmissionInquiry": {
+      "title": "AdmissionInquiry",
+      "description": "Public admission or general inquiry submitted from the website contact form.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 25 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160, "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$" },
+        "studentStandard": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "message": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "phone", "studentStandard", "message", "createdAt"]
     }
   },
   "firestore": {
@@ -137,6 +151,7 @@
     "/attendance/{attendanceId}": { "schema": { "$ref": "#/entities/AttendanceRecord" }, "description": "Attendance records" },
     "/marks/{markId}": { "schema": { "$ref": "#/entities/ExamMark" }, "description": "Examination marks" },
     "/payments/{paymentId}": { "schema": { "$ref": "#/entities/PaymentRecord" }, "description": "Verified payment transactions" },
-    "/notifications/{notificationId}": { "schema": { "$ref": "#/entities/NotificationItem" }, "description": "Real-time notifications" }
+    "/notifications/{notificationId}": { "schema": { "$ref": "#/entities/NotificationItem" }, "description": "Real-time notifications" },
+    "/admissionInquiries/{inquiryId}": { "schema": { "$ref": "#/entities/AdmissionInquiry" }, "description": "Public admission and general inquiries" }
   }
 }

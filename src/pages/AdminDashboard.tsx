@@ -1,4 +1,6 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
+import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import {
   BarChart,
   Bar,
@@ -36,6 +38,7 @@ import { DashboardShell, type NavTab } from '../components/DashboardShell.tsx';
 import { OnlinePaymentModal } from '../components/OnlinePaymentModal.tsx';
 import { ReceiptModal } from '../components/ReceiptModal.tsx';
 import { apiRequest } from '../lib/api.ts';
+import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase.ts';
 import {
   downloadAcademicReportPdf,
   downloadAttendanceReportPdf,
@@ -190,6 +193,72 @@ export function AdminDashboard({
     studentId: '',
   });
   const [confirmRemoveUid, setConfirmRemoveUid] = useState<string | null>(null);
+
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(() => auth.currentUser);
+  const [firestoreInquiries, setFirestoreInquiries] = useState<ContactInquiry[]>([]);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (u) => {
+      setFirebaseUser(u);
+    });
+    return unsubscribe;
+  }, []);
+
+  useEffect(() => {
+    if (!isFullAdmin || !firebaseUser?.uid || !firebaseUser.emailVerified) {
+      setFirestoreInquiries([]);
+      return;
+    }
+    const q = query(
+      collection(db, 'admissionInquiries'),
+      orderBy('createdAt', 'desc'),
+      limit(50)
+    );
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const rows: ContactInquiry[] = snapshot.docs.map((docSnap) => {
+          const d = docSnap.data() as {
+            name?: unknown;
+            phone?: unknown;
+            email?: unknown;
+            studentStandard?: unknown;
+            message?: unknown;
+            createdAt?: { toDate?: () => Date };
+          };
+          return {
+            id: docSnap.id,
+            name: String(d.name || ''),
+            phone: String(d.phone || ''),
+            email: d.email ? String(d.email) : undefined,
+            studentStandard: d.studentStandard ? String(d.studentStandard) : undefined,
+            message: String(d.message || ''),
+            createdAt:
+              typeof d.createdAt?.toDate === 'function'
+                ? d.createdAt.toDate().toISOString()
+                : new Date().toISOString(),
+          };
+        });
+        setFirestoreInquiries(rows);
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.LIST, 'admissionInquiries');
+      }
+    );
+    return unsubscribe;
+  }, [isFullAdmin, firebaseUser?.uid, firebaseUser?.emailVerified]);
+
+  const combinedInquiries = useMemo(() => {
+    const seen = new Set<string>();
+    const merged: ContactInquiry[] = [];
+    for (const item of [...firestoreInquiries, ...workspace.inquiries]) {
+      if (!seen.has(item.id)) {
+        seen.add(item.id);
+        merged.push(item);
+      }
+    }
+    return merged;
+  }, [firestoreInquiries, workspace.inquiries]);
 
   // Settings
   const [settingsForm, setSettingsForm] = useState({
@@ -2037,11 +2106,11 @@ export function AdminDashboard({
           {isFullAdmin && (
             <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
               <h3 className="font-display text-lg font-bold text-[#0F2347]">Website Contact Inquiries</h3>
-              {workspace.inquiries.length === 0 ? (
+              {combinedInquiries.length === 0 ? (
                 <p className="text-xs text-slate-500">No visitor inquiries submitted yet.</p>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {workspace.inquiries.map((inq) => (
+                  {combinedInquiries.map((inq) => (
                     <div key={inq.id} className="p-4 rounded-xl bg-[#EFF6FF] border border-slate-200 text-xs space-y-1">
                       <p className="font-bold text-[#0F2347]">{inq.name} · {inq.phone}</p>
                       <p className="text-slate-600">{inq.studentStandard || 'General'} · {inq.email || 'No email'}</p>

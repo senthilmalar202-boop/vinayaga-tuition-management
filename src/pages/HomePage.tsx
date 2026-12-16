@@ -1,19 +1,47 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import {
   Award,
   BookOpen,
   CalendarCheck,
   CreditCard,
   Globe,
+  Loader2,
   Mail,
   MessageCircle,
   Phone,
 } from 'lucide-react';
 import { AdmissionSection } from './AdmissionPage.tsx';
 import { VinayagarLogo } from '../components/VinayagarLogo.tsx';
-import { apiRequest } from '../lib/api.ts';
+import { db, handleFirestoreError, OperationType } from '../lib/firebase.ts';
 import type { HomeSectionId } from '../components/PublicHeader.tsx';
 import type { CenterSettings, ClassConfig } from '../types.ts';
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function formatInquiryError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  let detail = raw;
+  try {
+    const parsed = JSON.parse(raw) as { error?: string };
+    if (parsed.error) detail = parsed.error;
+  } catch {
+    // Not JSON-wrapped
+  }
+  const lower = detail.toLowerCase();
+  if (lower.includes('permission-denied') || lower.includes('insufficient permissions')) {
+    return 'Submission was rejected by database security rules. Please verify all fields and try again, or contact 95971 68863.';
+  }
+  if (
+    lower.includes('unavailable') ||
+    lower.includes('network') ||
+    lower.includes('offline') ||
+    lower.includes('failed to fetch')
+  ) {
+    return 'Network connection error while saving your inquiry. Please check your internet connection and try again.';
+  }
+  return 'Unable to submit inquiry right now. Please try again or call 95971 68863.';
+}
 
 interface HomePageProps {
   settings: CenterSettings | null;
@@ -47,6 +75,7 @@ export function HomePage({
   });
   const [contactSending, setContactSending] = useState(false);
   const [contactFeedback, setContactFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const submittingInquiryRef = useRef(false);
 
   const phone = settings?.phone || '95971 68863';
   const waPhone = settings?.whatsappNumber || '919597168863';
@@ -122,24 +151,81 @@ export function HomePage({
 
   async function handleContactSubmit(e: FormEvent) {
     e.preventDefault();
+    if (submittingInquiryRef.current || contactSending) return;
+
+    const trimmedName = contactForm.name.trim();
+    const trimmedPhone = contactForm.phone.trim();
+    const trimmedEmail = contactForm.email.trim();
+    const trimmedStandard = contactForm.studentStandard.trim() || 'Standard 10';
+    const trimmedMessage = contactForm.message.trim();
+
+    if (trimmedName.length < 2 || trimmedName.length > 120) {
+      setContactFeedback({
+        ok: false,
+        text: 'Please enter a valid Student / Guardian Name (2–120 characters).',
+      });
+      return;
+    }
+
+    const digitsOnly = trimmedPhone.replace(/\D/g, '');
+    if (digitsOnly.length < 7 || trimmedPhone.length > 25) {
+      setContactFeedback({
+        ok: false,
+        text: 'Please enter a valid Mobile Number (at least 7 digits).',
+      });
+      return;
+    }
+
+    if (trimmedEmail && (!EMAIL_PATTERN.test(trimmedEmail) || trimmedEmail.length > 160)) {
+      setContactFeedback({
+        ok: false,
+        text: 'Please enter a valid Email Address or leave it blank.',
+      });
+      return;
+    }
+
+    if (trimmedMessage.length < 2 || trimmedMessage.length > 2000) {
+      setContactFeedback({
+        ok: false,
+        text: 'Please enter an inquiry message (2–2000 characters).',
+      });
+      return;
+    }
+
+    submittingInquiryRef.current = true;
     setContactSending(true);
     setContactFeedback(null);
+
     try {
-      await apiRequest<{ inquiry: unknown; emailNotificationSent?: boolean }>('/api/public/contact', {
-        method: 'POST',
-        body: JSON.stringify(contactForm),
-      });
+      const payload: Record<string, unknown> = {
+        name: trimmedName,
+        phone: trimmedPhone,
+        studentStandard: trimmedStandard.slice(0, 40),
+        message: trimmedMessage,
+        createdAt: serverTimestamp(),
+      };
+      if (trimmedEmail) {
+        payload.email = trimmedEmail;
+      }
+
+      try {
+        await addDoc(collection(db, 'admissionInquiries'), payload);
+      } catch (firestoreErr) {
+        handleFirestoreError(firestoreErr, OperationType.CREATE, 'admissionInquiries');
+      }
+
       setContactFeedback({
         ok: true,
-        text: 'Thank you! Your inquiry has been recorded and forwarded for review by DIVYABHARATHI MAHENDRAN.',
+        text: 'Thank you! Your inquiry has been saved and forwarded for review by DIVYABHARATHI MAHENDRAN.',
       });
       setContactForm({ name: '', phone: '', email: '', studentStandard: 'Standard 10', message: '' });
     } catch (err: unknown) {
       setContactFeedback({
         ok: false,
-        text: err instanceof Error ? err.message : 'Unable to send inquiry.',
+        text: formatInquiryError(err),
       });
     } finally {
+      submittingInquiryRef.current = false;
       setContactSending(false);
     }
   }
@@ -511,9 +597,10 @@ export function HomePage({
                 <button
                   type="submit"
                   disabled={contactSending}
-                  className="px-6 py-2.5 bg-[#0F2347] hover:bg-[#19376D] disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#0F2347] hover:bg-[#19376D] disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors"
                 >
-                  {contactSending ? 'Sending Inquiry...' : 'Submit Inquiry'}
+                  {contactSending && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>{contactSending ? 'Sending Inquiry...' : 'Submit Inquiry'}</span>
                 </button>
               </form>
             </div>
